@@ -1,0 +1,120 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  PYTHON_VERSION: "3.12"
+
+jobs:
+  quality:
+    name: Lint y tipos
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+      - run: pip install -e ".[dev]"
+      - name: Ruff (lint)
+        run: ruff check app tests scripts
+      - name: Ruff (formato)
+        run: ruff format --check app tests scripts
+      - name: Mypy
+        run: mypy app
+        continue-on-error: true
+
+  test:
+    name: Tests y cobertura
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+      - run: pip install -e ".[dev]"
+      - name: Pytest
+        run: pytest --cov=app --cov-report=xml --cov-report=term-missing --cov-fail-under=75
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: coverage
+          path: coverage.xml
+
+  security:
+    name: Seguridad (SAST, dependencias, secretos)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+      - run: pip install -e ".[dev]"
+      - name: Bandit (SAST)
+        run: bandit -r app -ll -f txt
+      - name: pip-audit (dependencias vulnerables)
+        run: pip-audit --strict
+        continue-on-error: true
+      - name: Gitleaks (secretos en el repo)
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  docker:
+    name: Build y escaneo de imagen
+    runs-on: ubuntu-latest
+    needs: [quality, test]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - name: Build
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: false
+          load: true
+          tags: guardrag:${{ github.sha }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - name: Verificar que NO corre como root
+        run: |
+          USER_ID=$(docker run --rm --entrypoint python guardrag:${{ github.sha }} -c "import os; print(os.getuid())")
+          echo "UID en el contenedor: $USER_ID"
+          test "$USER_ID" != "0"
+      - name: Prueba de humo del contenedor
+        run: |
+          docker run -d --name smoke -p 8000:8000 \
+            -e APP_ENV=dev -e APP_API_KEYS='[]' \
+            guardrag:${{ github.sha }}
+          for i in $(seq 1 20); do
+            if curl -fsS http://localhost:8000/healthz > /dev/null; then echo "OK"; break; fi
+            sleep 1
+          done
+          curl -fsS http://localhost:8000/healthz
+          docker logs smoke | tail -20
+          docker rm -f smoke
+      - name: Trivy (vulnerabilidades de la imagen)
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: guardrag:${{ github.sha }}
+          format: table
+          severity: HIGH,CRITICAL
+          exit-code: "0"       # informativo; poner 1 para bloquear el merge
+          ignore-unfixed: true
+      - name: SBOM
+        uses: anchore/sbom-action@v0
+        with:
+          image: guardrag:${{ github.sha }}
+          format: spdx-json
+          artifact-name: sbom.spdx.json

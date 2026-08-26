@@ -1,0 +1,36 @@
+services:
+  api:
+    build: .
+    image: guardrag:local
+    container_name: guardrag
+    ports:
+      - "127.0.0.1:8000:8000"   # sólo loopback: no se expone a la red del host
+    env_file: .env
+    environment:
+      APP_ENV: prod
+      APP_ENABLE_DOCS: "false"
+    read_only: true             # FS raíz inmutable
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=32m
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    user: "10001:10001"
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/healthz', timeout=2).status==200 else 1)"]
+      interval: 30s
+      timeout: 3s
+      retries: 3
+      start_period: 10s
+    deploy:
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: 512M
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
