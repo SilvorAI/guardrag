@@ -66,10 +66,20 @@ jobs:
       - name: pip-audit (dependencias vulnerables)
         run: pip-audit --strict
         continue-on-error: true
+      # Se invoca el binario en vez de la accion oficial por dos razones:
+      # 1. La accion escanea el rango <commit-anterior>^..<commit-actual>, que no
+      #    existe en el primer push de un repositorio (el commit inicial no tiene
+      #    padre) y hace fallar el job por un error de git, no por un hallazgo.
+      # 2. Escanear el historial completo en cada corrida detecta secretos que se
+      #    hayan colado en cualquier commit, no solo en los ultimos.
+      # De paso, es una dependencia menos de terceros en el pipeline.
       - name: Gitleaks (secretos en el repo)
-        uses: gitleaks/gitleaks-action@v2
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITLEAKS_VERSION: "8.24.3"
+        run: |
+          curl -sSfL "https://github.com/zricethezav/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz" -o /tmp/gitleaks.tar.gz
+          tar -xzf /tmp/gitleaks.tar.gz -C /tmp gitleaks
+          /tmp/gitleaks detect --source . --config .gitleaks.toml --redact --verbose --exit-code 1
 
   docker:
     name: Build y escaneo de imagen
@@ -104,8 +114,15 @@ jobs:
           curl -fsS http://localhost:8000/healthz
           docker logs smoke | tail -20
           docker rm -f smoke
+      # ATENCION (cadena de suministro): en marzo de 2026 un atacante hizo
+      # force-push de 76 de 77 tags de esta accion, inyectando un ladron de
+      # credenciales. Las versiones anteriores a 0.35.0 no son confiables ni
+      # aunque se referencien por tag, porque el tag fue reescrito.
+      # Lo correcto es fijar por commit SHA, que es inmutable. Para obtenerlo:
+      #   gh api repos/aquasecurity/trivy-action/git/ref/tags/0.36.0 --jq '.object.sha'
+      # y reemplazar la linea de abajo por:  uses: aquasecurity/trivy-action@<sha>
       - name: Trivy (vulnerabilidades de la imagen)
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@0.36.0
         with:
           image-ref: guardrag:${{ github.sha }}
           format: table

@@ -1,0 +1,42 @@
+# Configuración de gitleaks para GuardRAG.
+#
+# El escáner encuentra credenciales de prueba en los tests y en la plantilla de
+# configuración. Son coincidencias correctas por patrón y falsos positivos por
+# riesgo: ninguna de esas cadenas abre nada. La respuesta de ingeniería es una
+# lista de excepciones explícita y acotada, no desactivar el escáner ni bajarle
+# la severidad: cada excepción está justificada y se revisa al cambiarla.
+
+title = "GuardRAG"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Credenciales de prueba y patrones de detección, no secretos reales"
+
+paths = [
+  # Claves determinísticas de los tests: se generan en el propio archivo y sólo
+  # existen dentro de la suite.
+  '''tests/conftest\.py''',
+  '''tests/test_guardrails\.py''',
+  '''tests/test_api\.py''',
+
+  # Plantilla de configuración: las claves de ejemplo son públicas a propósito y
+  # el README indica regenerarlas antes de usar.
+  '''\.env\.example''',
+
+  # Los guardrails DEFINEN los patrones de credenciales para poder detectarlos en
+  # la salida del modelo. Que un escáner los marque es esperable: son la firma,
+  # no el secreto.
+  '''app/security/guardrails\.py''',
+  '''app/logging_config\.py''',
+
+  # Documentación que cita esos mismos patrones al explicarlos.
+  '''docs/.*\.md''',
+]
+
+regexes = [
+  # Claves propias del proyecto en material de ejemplo o de prueba.
+  '''grg_(demo|ops|test)[A-Za-z0-9_\-]*''',
+  '''grg_\[CLAVE''',
+]
