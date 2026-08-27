@@ -13,6 +13,23 @@ import re
 from dataclasses import dataclass, field
 
 _HEADING = re.compile(r"^(#{1,6})\s+(.*)$", re.MULTILINE)
+# Un salto de linea suelto (no doble) es un corte de formato del archivo fuente,
+# no del contenido.
+_HARD_WRAP = re.compile(r"(?<!\n)\n(?!\n)")
+_SPACES = re.compile(r"[ \t]+")
+
+
+def unwrap(text: str) -> str:
+    """Deshace el ajuste de linea del archivo, conservando los parrafos.
+
+    Los documentos del corpus vienen cortados a ~76 columnas. Sin esto, cada
+    fragmento arrastra saltos de linea en medio de las oraciones: aparecen en el
+    prompt, en los snippets y en la respuesta final, que sale partida al medio.
+    Se colapsan los saltos simples a espacio y se preservan los dobles, que si
+    separan parrafos.
+    """
+    text = _HARD_WRAP.sub(" ", text)
+    return _SPACES.sub(" ", text).strip()
 
 
 @dataclass
@@ -99,7 +116,8 @@ def chunk_document(
     chunks: list[Chunk] = []
     counter = start_index
     for heading, body in _split_by_headings(text):
-        for piece in _window(body, size, overlap):
+        for raw_piece in _window(body, size, overlap):
+            piece = unwrap(raw_piece)
             if len(piece) < 40:  # descartamos ruido
                 continue
             checksum = hashlib.sha256(piece.encode("utf-8")).hexdigest()[:16]

@@ -17,7 +17,8 @@ import hmac
 import secrets
 from dataclasses import dataclass, field
 
-from fastapi import Request
+from fastapi import Depends, Request
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from app.config import Settings, get_settings
 from app.errors import AuthenticationError, AuthorizationError
@@ -27,6 +28,17 @@ from app.metrics import auth_failures_total
 logger = get_logger(__name__)
 
 KEY_PREFIX = "grg_"
+
+# Se declara el esquema para que quede registrado en OpenAPI y la interfaz /docs
+# muestre el boton "Authorize". auto_error=False es deliberado: sin eso FastAPI
+# devolveria su propio 403 al faltar el header, salteando nuestro manejo (401 con
+# codigo estable, metrica de fallo y log). La verificacion real sigue estando en
+# authenticate(); esto es solo la declaracion del contrato.
+bearer_scheme = HTTPBearer(
+    auto_error=False,
+    scheme_name="API key",
+    description="Clave de API con prefijo grg_. Se envia como: Authorization: Bearer <clave>",
+)
 
 
 def hash_key(raw_key: str) -> str:
@@ -82,7 +94,11 @@ def authenticate(request: Request, settings: Settings | None = None) -> Principa
 def require_scope(scope: str):
     """Devuelve una dependencia FastAPI que exige un scope concreto."""
 
-    def dependency(request: Request) -> Principal:
+    def dependency(
+        request: Request,
+        credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
+    ) -> Principal:
+        del credentials  # lo consume authenticate() desde el header crudo
         principal = getattr(request.state, "principal", None) or authenticate(request)
         request.state.principal = principal
         if not principal.has_scope(scope):
