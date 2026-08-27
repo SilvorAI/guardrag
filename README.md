@@ -1,7 +1,9 @@
 # GuardRAG — API de consultas con RAG sobre un corpus de seguridad
 
+[![CI](https://github.com/SilvorAI/guardrag/actions/workflows/ci.yml/badge.svg)](https://github.com/SilvorAI/guardrag/actions/workflows/ci.yml)
+
 > Trabajo Final Integrador · Diplomatura en Seguridad en Desarrollo e IA aplicada
-> Autor: **[COMPLETAR: TU NOMBRE COMPLETO]**
+> Autor: **Santiago ODurnin**
 
 API HTTP que responde preguntas sobre un **corpus acotado y fijo** de material de
 seguridad de aplicaciones (OWASP Top 10, riesgos en aplicaciones con LLM, STRIDE,
