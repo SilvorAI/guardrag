@@ -122,7 +122,7 @@ jobs:
       #   gh api repos/aquasecurity/trivy-action/git/ref/tags/0.36.0 --jq '.object.sha'
       # y reemplazar la linea de abajo por:  uses: aquasecurity/trivy-action@<sha>
       - name: Trivy (vulnerabilidades de la imagen)
-        uses: aquasecurity/trivy-action@0.36.0
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           image-ref: guardrag:${{ github.sha }}
           format: table
