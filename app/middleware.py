@@ -173,9 +173,18 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
         response.headers.setdefault("x-frame-options", "DENY")
         response.headers.setdefault("referrer-policy", "no-referrer")
         response.headers.setdefault("cache-control", "no-store")
-        response.headers.setdefault(
-            "content-security-policy", "default-src 'none'; frame-ancestors 'none'"
-        )
+        # La API sólo devuelve JSON: 'none' es lo más restrictivo posible y correcto.
+        # La interfaz necesita cargar su propio CSS y JS, así que se le permite
+        # 'self' y nada más: sin CDN, sin inline, sin eval. Al servirse desde el
+        # mismo origen que la API, tampoco hace falta habilitar CORS.
+        if request.url.path.startswith("/ui") or request.url.path == "/":
+            policy = (
+                "default-src 'self'; img-src 'self' data:; "
+                "base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+            )
+        else:
+            policy = "default-src 'none'; frame-ancestors 'none'"
+        response.headers.setdefault("content-security-policy", policy)
         response.headers.setdefault(
             "permissions-policy", "geolocation=(), microphone=(), camera=()"
         )

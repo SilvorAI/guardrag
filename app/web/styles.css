@@ -1,0 +1,295 @@
+/* GuardRAG — hoja de estilos.
+   Paleta fría, de instrumento de medición: el sistema informa un veredicto, no
+   conversa. El sello verde marca lo verificado; el ocre, lo que no tiene
+   respaldo; el rojo apagado, lo que se bloqueó. El color es semántica, no
+   decoración. */
+
+:root {
+  --ink:        #101418;
+  --ink-soft:   #48545F;
+  --paper:      #E9EEF2;
+  --surface:    #FFFFFF;
+  --rule:       #C2CED8;
+  --rule-soft:  #DFE6EC;
+
+  --seal:       #0F5C57;   /* fundamentada */
+  --seal-bg:    #E1EFED;
+  --flag:       #8A5310;   /* sin fundamento */
+  --flag-bg:    #F6EDE0;
+  --alert:      #8C2F2A;   /* bloqueada */
+  --alert-bg:   #F7E7E5;
+
+  --sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+  --mono: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, monospace;
+
+  --step: 1.5rem;
+  --radius: 3px;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  padding: 0 var(--step) 4rem;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: 1rem;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+
+main, .head, .foot { max-width: 62rem; margin-inline: auto; }
+
+/* ---------- Encabezado ---------- */
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--step);
+  padding: 3rem 0 1.75rem;
+  border-bottom: 2px solid var(--ink);
+}
+
+.wordmark { display: flex; align-items: center; gap: 1.1rem; }
+
+.lock { width: 3.25rem; height: auto; flex: none; }
+.lock-shackle, .lock-slot {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 7;
+  stroke-linecap: round;
+}
+.lock-body { fill: var(--ink); }
+.lock-pin  { fill: var(--paper); }
+.lock-slot { stroke: var(--paper); stroke-width: 5; }
+
+/* El arco baja y cierra: un solo momento al cargar, nada más. */
+.lock-shackle {
+  transform-origin: 32px 34px;
+  animation: cerrar 620ms cubic-bezier(.22, 1, .36, 1) both;
+}
+@keyframes cerrar {
+  from { transform: translateY(-9px) scaleY(1.28); opacity: 0; }
+  to   { transform: none; opacity: 1; }
+}
+
+h1 {
+  margin: 0;
+  font-size: clamp(2.6rem, 7vw, 4rem);
+  font-weight: 800;
+  letter-spacing: -0.045em;
+  line-height: 0.92;
+  text-transform: uppercase;
+}
+
+.tagline {
+  margin: 0.35rem 0 0;
+  font-size: 0.8125rem;
+  letter-spacing: 0.02em;
+  color: var(--ink-soft);
+}
+
+.credential { display: flex; flex-direction: column; min-width: 15rem; flex: 1 1 15rem; }
+.credential label,
+.eyebrow {
+  font-family: var(--mono);
+  font-size: 0.6875rem;
+  text-transform: uppercase;
+  letter-spacing: 0.16em;
+  color: var(--ink-soft);
+  margin-bottom: 0.4rem;
+}
+.note { margin: 0.35rem 0 0; font-size: 0.75rem; color: var(--ink-soft); }
+
+/* ---------- Campos ---------- */
+
+input, textarea {
+  width: 100%;
+  font-family: var(--mono);
+  font-size: 0.9375rem;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius);
+  padding: 0.6rem 0.75rem;
+}
+textarea { font-family: var(--sans); font-size: 1.0625rem; resize: vertical; line-height: 1.5; }
+
+input:focus-visible, textarea:focus-visible, button:focus-visible, .mark:focus-visible {
+  outline: 2px solid var(--seal);
+  outline-offset: 2px;
+}
+
+/* ---------- Consulta ---------- */
+
+.ask { padding: 2rem 0 1.5rem; }
+.ask-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: 0.75rem;
+}
+.counter { font-family: var(--mono); font-size: 0.75rem; color: var(--ink-soft); }
+.counter[data-full="true"] { color: var(--alert); }
+
+button {
+  font-family: var(--sans);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  color: var(--paper);
+  background: var(--ink);
+  border: none;
+  border-radius: var(--radius);
+  padding: 0.65rem 1.6rem;
+  cursor: pointer;
+  transition: background 140ms ease;
+}
+button:hover { background: var(--seal); }
+button[disabled] { background: var(--ink-soft); cursor: progress; }
+
+/* ---------- Veredicto: el elemento central ---------- */
+
+.verdict {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.5rem 1.25rem;
+  padding: 0.7rem 1rem;
+  border-left: 5px solid var(--ink);
+  background: var(--surface);
+  font-family: var(--mono);
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.13em;
+}
+.verdict strong { font-size: 0.8125rem; letter-spacing: 0.1em; }
+.verdict .meta { color: var(--ink-soft); letter-spacing: 0.08em; }
+
+.verdict[data-state="grounded"]  { border-color: var(--seal);  background: var(--seal-bg); }
+.verdict[data-state="grounded"] strong  { color: var(--seal); }
+.verdict[data-state="ungrounded"] { border-color: var(--flag); background: var(--flag-bg); }
+.verdict[data-state="ungrounded"] strong { color: var(--flag); }
+.verdict[data-state="blocked"]   { border-color: var(--alert); background: var(--alert-bg); }
+.verdict[data-state="blocked"] strong   { color: var(--alert); }
+
+/* ---------- Respuesta ---------- */
+
+.answer {
+  background: var(--surface);
+  border: 1px solid var(--rule-soft);
+  border-top: none;
+  padding: 1.5rem 1.75rem;
+  font-size: 1.0625rem;
+  line-height: 1.65;
+}
+
+/* Marca de cita: es un control, no un adorno. Lleva a su evidencia. */
+.mark {
+  font-family: var(--mono);
+  font-size: 0.75em;
+  font-weight: 600;
+  color: var(--seal);
+  background: var(--seal-bg);
+  border: 1px solid transparent;
+  border-radius: 2px;
+  padding: 0.1em 0.35em;
+  margin-inline: 0.1em;
+  cursor: pointer;
+  vertical-align: 0.12em;
+}
+.mark:hover { border-color: var(--seal); }
+
+/* ---------- Evidencia ---------- */
+
+.evidence { margin-top: 2rem; }
+.evidence > .eyebrow { display: block; }
+
+.source {
+  background: var(--surface);
+  border: 1px solid var(--rule-soft);
+  border-radius: var(--radius);
+  padding: 0.9rem 1.1rem;
+  margin-bottom: 0.6rem;
+  transition: border-color 200ms ease, box-shadow 200ms ease;
+}
+.source[data-active="true"] {
+  border-color: var(--seal);
+  box-shadow: inset 3px 0 0 var(--seal);
+}
+
+.source-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.5rem 0.85rem;
+  font-family: var(--mono);
+  font-size: 0.75rem;
+  color: var(--ink-soft);
+  margin-bottom: 0.5rem;
+}
+.source-id {
+  color: var(--seal);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+.source-heading { color: var(--ink); font-weight: 600; letter-spacing: 0; }
+.source-score { margin-left: auto; }
+.source p { margin: 0; font-size: 0.9375rem; color: var(--ink-soft); line-height: 1.55; }
+
+/* ---------- Estados vacío y de error ---------- */
+
+.empty {
+  padding: 3rem 1.75rem;
+  background: var(--surface);
+  border: 1px dashed var(--rule);
+  border-radius: var(--radius);
+  text-align: center;
+}
+.empty p { margin: 0; font-size: 1.0625rem; }
+.empty-sub { margin-top: 0.5rem !important; font-size: 0.9375rem !important; color: var(--ink-soft); }
+
+.reasons {
+  list-style: none;
+  margin: 1rem 0 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+.reasons li {
+  font-family: var(--mono);
+  font-size: 0.75rem;
+  color: var(--alert);
+  background: var(--alert-bg);
+  border: 1px solid var(--alert);
+  border-radius: 2px;
+  padding: 0.15rem 0.5rem;
+}
+
+/* ---------- Pie ---------- */
+
+.foot {
+  margin-top: 3rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--rule);
+  font-family: var(--mono);
+  font-size: 0.75rem;
+  color: var(--ink-soft);
+}
+.foot a { color: var(--ink); text-decoration-color: var(--rule); text-underline-offset: 3px; }
+.dot { margin-inline: 0.5rem; }
+
+@media (max-width: 40rem) {
+  .head { padding-top: 2rem; }
+  .lock { width: 2.5rem; }
+  .answer, .empty { padding-inline: 1.15rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}

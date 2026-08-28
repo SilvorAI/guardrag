@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GuardRAG — respuestas con su evidencia</title>
+<meta name="description" content="Consultas sobre un corpus acotado de seguridad de aplicaciones, con la fuente de cada respuesta a la vista.">
+<link rel="stylesheet" href="/ui/styles.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><text y='26' font-size='26'>&#128274;</text></svg>">
+</head>
+<body>
+
+<header class="head">
+  <div class="wordmark">
+    <!-- El candado se dibuja a mano: el arco cierra al cargar la página. -->
+    <svg class="lock" viewBox="0 0 64 80" aria-hidden="true" focusable="false">
+      <path class="lock-shackle" d="M18 34 V22 a14 14 0 0 1 28 0 V34" />
+      <rect class="lock-body" x="8" y="34" width="48" height="38" rx="5" />
+      <circle class="lock-pin" cx="32" cy="49" r="4.5" />
+      <path class="lock-slot" d="M32 53 V60" />
+    </svg>
+    <div class="wordmark-text">
+      <h1>GuardRAG</h1>
+      <p class="tagline">Respuestas con su evidencia</p>
+    </div>
+  </div>
+
+  <div class="credential">
+    <label for="apikey">Clave de API</label>
+    <input id="apikey" type="password" autocomplete="off" spellcheck="false"
+           placeholder="grg_…" aria-describedby="credential-note">
+    <p id="credential-note" class="note">Sólo queda en memoria de esta pestaña.</p>
+  </div>
+</header>
+
+<main>
+  <form class="ask" id="ask-form">
+    <label class="eyebrow" for="question">Tu pregunta</label>
+    <textarea id="question" rows="3" maxlength="1000" required
+              placeholder="¿Cuál es la diferencia entre 401 y 403?"></textarea>
+    <div class="ask-foot">
+      <span class="counter" id="counter">0 / 1000</span>
+      <button type="submit" id="submit">Consultar</button>
+    </div>
+  </form>
+
+  <section class="result" id="result" aria-live="polite">
+    <div class="empty" id="empty">
+      <p>Preguntá algo sobre el corpus indexado.</p>
+      <p class="empty-sub">Si la respuesta no está en los documentos, el sistema lo dice
+        en lugar de inventarla.</p>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <a href="/docs">Documentación de la API</a>
+  <span class="dot" aria-hidden="true">·</span>
+  <span id="status-line">sin conexión verificada</span>
+</footer>
+
+<script src="/ui/app.js"></script>
+</body>
+</html>

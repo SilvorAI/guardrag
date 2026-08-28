@@ -15,3 +15,5 @@ data/index/
 dist/
 build/
 .DS_Store
+*:Zone.Identifier
+*:Zone.Identifier

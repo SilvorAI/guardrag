@@ -3,12 +3,14 @@
 from __future__ import annotations
 
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException as StarletteHTTPException
-from starlette.responses import JSONResponse
+from starlette.responses import FileResponse, JSONResponse
 
 from app.api import routes_admin, routes_ask, routes_health
 from app.config import Settings, get_settings
@@ -168,6 +170,17 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(routes_health.router)
     app.include_router(routes_ask.router)
     app.include_router(routes_admin.router)
+
+    # Interfaz web mínima, servida desde el mismo origen que la API. Es la forma
+    # más simple de evitar CORS: no hay origen cruzado que habilitar. La UI no
+    # tiene credenciales propias, el usuario pega la suya y vive en memoria.
+    web_dir = Path(__file__).resolve().parent / "web"
+    if settings.enable_ui and web_dir.is_dir():
+        app.mount("/ui", StaticFiles(directory=web_dir), name="ui")
+
+        @app.get("/", include_in_schema=False)
+        async def _index() -> FileResponse:
+            return FileResponse(web_dir / "index.html")
 
     # --- Manejo de errores: mensajes genéricos afuera, detalle en el log -----
     @app.exception_handler(GuardrailBlocked)

@@ -3,7 +3,6 @@
 [![CI](https://github.com/SilvorAI/guardrag/actions/workflows/ci.yml/badge.svg)](https://github.com/SilvorAI/guardrag/actions/workflows/ci.yml)
 
 > Trabajo Final Integrador · Diplomatura en Seguridad en Desarrollo e IA aplicada
-> Autor: **Santiago ODurnin**
 
 API HTTP que responde preguntas sobre un **corpus acotado y fijo** de material de
 seguridad de aplicaciones (OWASP Top 10, riesgos en aplicaciones con LLM, STRIDE,
@@ -21,6 +20,7 @@ que el proyecto implementa, lo que facilita la auditoría cruzada.
 
 | Método | Ruta | Auth | Descripción |
 |---|---|---|---|
+| `GET` | `/` | — | Interfaz web mínima para consultar desde el navegador. |
 | `GET` | `/healthz` | — | Liveness. No revela estado interno. |
 | `GET` | `/readyz` | — | Readiness: índice cargado y proveedor configurado. |
 | `GET` | `/metrics` | `ask:read` | Métricas Prometheus. |
@@ -62,7 +62,9 @@ Cuando la consulta cae fuera del corpus, la API **no inventa**: devuelve
 
 ## 2. Cómo ejecutarlo
 
-> Para entender el diseño en detalle, [`docs/como-funciona.md`](docs/como-funciona.md)
+> Si arrancás de cero, seguí [`docs/puesta-en-marcha.md`](docs/puesta-en-marcha.md):
+> tiene el recorrido completo hasta dejar el repositorio publicado con el CI en
+> verde. Para entender el diseño, [`docs/como-funciona.md`](docs/como-funciona.md)
 > explica cada módulo y por qué está escrito así.
 
 ### 2.1 Con Docker (recomendado)
@@ -103,6 +105,30 @@ Verifica: liveness, 401 sin credenciales, respuesta legítima, bloqueo de prompt
 injection, consulta fuera de dominio, aparición del 429 y exposición de métricas.
 
 ---
+
+## 2.4 La interfaz web
+
+En `http://localhost:8000/` hay una interfaz mínima: un campo para la pregunta, el
+veredicto de la consulta y la evidencia que la respalda. Las marcas de cita del
+texto (`[c40]`) son botones que llevan a su fragmento.
+
+Es opcional —la consigna deja el frontend fuera de alcance— y se apaga con
+`APP_ENABLE_UI=false`. Tres decisiones que la hacen segura:
+
+- **Se sirve desde el mismo origen que la API**, así que no hay CORS que
+  habilitar. Un `Access-Control-Allow-Origin` de más es una vulnerabilidad menos
+  evidente que un endpoint sin auth, pero igual de real.
+- **La clave la pega el usuario y vive sólo en memoria.** No se usa
+  `localStorage`: cualquier script que llegue a ejecutarse en el origen podría
+  leerla, y quedaría en disco al cerrar el navegador.
+- **La respuesta del modelo nunca se inserta con `innerHTML`.** Es contenido no
+  confiable: si devolviera `<img onerror=...>`, `innerHTML` lo ejecutaría. Todo
+  entra por `textContent` y los nodos se construyen uno por uno. Es el riesgo
+  LLM02, manejo inseguro de la salida, y hay un test que lo verifica.
+
+La CSP se ajusta por ruta: `default-src 'self'` para la interfaz, que necesita
+cargar su CSS y su JS, y `default-src 'none'` para la API, que sólo devuelve JSON.
+Sin `unsafe-inline` ni `unsafe-eval` en ninguna de las dos.
 
 ## 3. Configuración
 
@@ -288,14 +314,18 @@ make lint && make test && make cov && make security
 ```
 .
 ├── app/                    # código de la aplicación
+│   └── web/                # interfaz web (HTML, CSS y JS sin dependencias)
 ├── corpus/                 # documentos fuente del asistente (dominio fijo)
 ├── scripts/                # generación de claves, ingesta, smoke test
-├── tests/                  # 79 tests: unitarios, integración y evaluación del RAG
+├── tests/                  # 84 tests: unitarios, integración y evaluación del RAG
 ├── docs/
+│   ├── puesta-en-marcha.md # del zip al repositorio en GitHub, paso a paso
 │   ├── como-funciona.md    # qué hace y cómo funciona cada parte
 │   ├── architecture.md     # ADRs y trade-offs
 │   ├── threat-model.md     # STRIDE completo con DFD y riesgo residual
-│   └── security.md         # controles implementados y cómo verificarlos
+│   ├── security.md         # controles implementados y cómo verificarlos
+│   ├── audit-checklist.md  # guía para la auditoría cruzada
+│   └── defensa.md          # guion de la defensa oral y preguntas probables
 ├── .gitattributes          # finales de línea LF (evita romper scripts en Windows)
 ├── Dockerfile              # multietapa, sin root, imagen mínima
 ├── docker-compose.yml      # despliegue endurecido

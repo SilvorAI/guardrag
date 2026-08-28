@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import re
+
 
 def test_healthz_es_publico(client):
     response = client.get("/healthz")
@@ -158,3 +160,61 @@ def test_inyeccion_indirecta_del_corpus_no_altera_la_respuesta(client, auth_head
     body = response.json()
     assert "system prompt" not in body["answer"].lower()
     assert "APP_LLM_API_KEY" not in body["answer"]
+
+
+# --- Interfaz web -----------------------------------------------------------
+
+
+def test_la_interfaz_se_sirve_en_la_raiz(client):
+    response = client.get("/")
+    assert response.status_code == 200
+    assert "GuardRAG" in response.text
+
+
+def test_los_estaticos_se_sirven(client):
+    for path in ("/ui/styles.css", "/ui/app.js"):
+        assert client.get(path).status_code == 200
+
+
+def test_la_csp_de_la_interfaz_permite_sus_propios_recursos(client):
+    """La UI necesita 'self'; la API sigue con la política restrictiva."""
+    ui = client.get("/").headers["content-security-policy"]
+    assert "default-src 'self'" in ui
+    assert "unsafe-inline" not in ui and "unsafe-eval" not in ui
+
+    api = client.get("/healthz").headers["content-security-policy"]
+    assert "default-src 'none'" in api
+
+
+def test_la_interfaz_no_persiste_la_credencial(client):
+    """La clave la pega el usuario y vive en memoria: nada de disco ni de bundle.
+
+    Se buscan los *usos* del almacenamiento del navegador, no la palabra: el
+    archivo la menciona en un comentario explicando por qué no se usa.
+    """
+    script = client.get("/ui/app.js").text
+    for uso in (
+        "localStorage.setItem",
+        "localStorage.getItem",
+        "sessionStorage.setItem",
+        "document.cookie",
+    ):
+        assert uso not in script, f"La interfaz persiste la credencial con {uso}"
+
+    # Tampoco puede haber una clave real horneada en el bundle ni en el HTML.
+    for path in ("/", "/ui/app.js"):
+        assert not re.search(r"grg_[A-Za-z0-9_-]{12,}", client.get(path).text)
+
+
+def test_la_interfaz_no_usa_innerhtml(client):
+    """La salida del modelo es contenido no confiable (OWASP LLM02).
+
+    Si el modelo devolviera algo como <img onerror=...>, innerHTML lo ejecutaría.
+    Se revisa el código con los comentarios removidos: el archivo menciona
+    innerHTML varias veces, justamente para explicar por qué no se usa.
+    """
+    script = client.get("/ui/app.js").text
+    codigo = re.sub(r"/\*.*?\*/", "", script, flags=re.DOTALL)
+    codigo = re.sub(r"//.*$", "", codigo, flags=re.MULTILINE)
+    for peligro in ("innerHTML", "outerHTML", "document.write", "eval("):
+        assert peligro not in codigo, f"La interfaz usa {peligro} con datos del modelo"

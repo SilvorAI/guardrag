@@ -36,6 +36,7 @@ class Settings(BaseSettings):
     env: Literal["dev", "test", "prod"] = "dev"
     log_level: str = "INFO"
     enable_docs: bool = True
+    enable_ui: bool = True
     cors_allow_origins: list[str] = Field(default_factory=list)
 
     # --- LLM ---------------------------------------------------------------
